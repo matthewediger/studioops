@@ -143,7 +143,7 @@ function buildUserPrompt(
     for (const msg of thread.slice(0, -1)) {
       parts.push(`
 From: ${msg.from}
-Date: ${msg.receivedAt.toLocaleDateString()}
+Date: ${new Date(msg.receivedAt).toLocaleDateString()}
 ---
 ${msg.body}
 ---`);
@@ -155,7 +155,7 @@ ${msg.body}
 --- Email to reply to ---
 From: ${email.from}
 Subject: ${email.subject}
-Date: ${email.receivedAt.toLocaleDateString()}
+Date: ${new Date(email.receivedAt).toLocaleDateString()}
 
 ${email.body}
 --- End of email ---`);
