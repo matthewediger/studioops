@@ -13,6 +13,7 @@ export async function POST(request: NextRequest) {
     emailId,
     threadId,
     to,
+    cc,
     subject,
     content,
     inReplyTo,
@@ -23,6 +24,7 @@ export async function POST(request: NextRequest) {
     emailId: string;
     threadId: string;
     to: string;
+    cc?: string;
     subject: string;
     content: string;
     inReplyTo?: string;
@@ -60,6 +62,7 @@ export async function POST(request: NextRequest) {
     if (pushToGmail) {
       const gmailDraft = await createDraft(workspace.id, {
         to,
+        cc,
         subject: subject.startsWith("Re:") ? subject : `Re: ${subject}`,
         body: content,
         threadId,

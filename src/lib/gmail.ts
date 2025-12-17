@@ -112,6 +112,7 @@ export interface EmailMessage {
   threadId: string;
   from: string;
   to: string;
+  cc: string;
   subject: string;
   snippet: string;
   body: string;
@@ -172,6 +173,7 @@ export async function fetchEmails(
         threadId: cached.threadId,
         from: cached.from,
         to: cached.to,
+        cc: cached.cc ?? "",
         subject: cached.subject,
         snippet: cached.snippet ?? "",
         body: cached.body ?? "",
@@ -198,6 +200,7 @@ export async function fetchEmails(
       threadId: fullMessage.data.threadId || "",
       from: getHeader("from"),
       to: getHeader("to"),
+      cc: getHeader("cc"),
       subject: getHeader("subject"),
       snippet: fullMessage.data.snippet || "",
       body: extractBody(fullMessage.data.payload),
@@ -213,6 +216,7 @@ export async function fetchEmails(
       threadId: email.threadId,
       from: email.from,
       to: email.to,
+      cc: email.cc,
       subject: email.subject,
       snippet: email.snippet,
       body: email.body,
@@ -290,6 +294,7 @@ export async function getThread(
       threadId: message.threadId || "",
       from: getHeader("from"),
       to: getHeader("to"),
+      cc: getHeader("cc"),
       subject: getHeader("subject"),
       snippet: message.snippet || "",
       body: extractBody(message.payload),
@@ -306,6 +311,7 @@ export async function createDraft(
   workspaceId: string,
   options: {
     to: string;
+    cc?: string;
     subject: string;
     body: string;
     threadId?: string;
@@ -327,7 +333,28 @@ export async function createDraft(
 
   const from = tokenRecord?.email || "";
 
-  let rawMessage = `From: ${from}\r\nTo: ${options.to}\r\nSubject: ${options.subject}\r\nContent-Type: text/plain; charset=utf-8\r\n`;
+  // Filter out the current user's email from CC recipients
+  let filteredCc: string | undefined;
+  if (options.cc) {
+    const ccAddresses = options.cc
+      .split(",")
+      .map((addr) => addr.trim())
+      .filter((addr) => {
+        // Extract email from "Name <email>" format or plain email
+        const match = addr.match(/<([^>]+)>/) || [null, addr];
+        const email = match[1]?.toLowerCase();
+        return email !== from.toLowerCase();
+      });
+    filteredCc = ccAddresses.length > 0 ? ccAddresses.join(", ") : undefined;
+  }
+
+  let rawMessage = `From: ${from}\r\nTo: ${options.to}\r\n`;
+
+  if (filteredCc) {
+    rawMessage += `Cc: ${filteredCc}\r\n`;
+  }
+
+  rawMessage += `Subject: ${options.subject}\r\nContent-Type: text/plain; charset=utf-8\r\n`;
 
   if (options.inReplyTo) {
     rawMessage += `In-Reply-To: ${options.inReplyTo}\r\n`;

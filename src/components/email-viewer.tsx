@@ -115,11 +115,38 @@ export function EmailViewer({ email, workspaceSlug, onClose }: EmailViewerProps)
     }
   };
 
+  const buildReplyAllRecipients = () => {
+    // For reply-all: To = original sender, CC = original To + original CC (minus yourself)
+    const to = extractEmail(email.from);
+
+    // Combine original To and CC recipients for the CC field
+    const ccAddresses: string[] = [];
+
+    // Add original To recipients
+    if (email.to) {
+      const toAddresses = email.to.split(",").map((addr) => addr.trim());
+      ccAddresses.push(...toAddresses);
+    }
+
+    // Add original CC recipients
+    if (email.cc) {
+      const originalCc = email.cc.split(",").map((addr) => addr.trim());
+      ccAddresses.push(...originalCc);
+    }
+
+    // Join CC addresses (the backend will filter out the current user)
+    const cc = ccAddresses.length > 0 ? ccAddresses.join(", ") : undefined;
+
+    return { to, cc };
+  };
+
   const pushToGmail = async () => {
     if (!draft.trim()) return;
 
     setIsPushing(true);
     try {
+      const { to, cc } = buildReplyAllRecipients();
+
       const response = await fetch("/api/drafts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -127,7 +154,8 @@ export function EmailViewer({ email, workspaceSlug, onClose }: EmailViewerProps)
           workspace: workspaceSlug,
           emailId: email.id,
           threadId: email.threadId,
-          to: extractEmail(email.from),
+          to,
+          cc,
           subject: email.subject,
           content: draft,
           pushToGmail: true,

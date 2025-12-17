@@ -91,6 +91,7 @@ export const emailCache = sqliteTable("email_cache", {
   threadId: text("thread_id").notNull(),
   from: text("from").notNull(),
   to: text("to").notNull(),
+  cc: text("cc"),
   subject: text("subject").notNull(),
   snippet: text("snippet"),
   body: text("body"),
